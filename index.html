@@ -676,10 +676,60 @@
             margin-bottom: 16px;
         }
 
+        /* LOCKED / BLURRED WRAPPER */
+        .inkdrops-grid-wrapper {
+            position: relative;
+            min-height: 220px;
+        }
+
         .inkdrops-grid {
             display: grid;
             grid-template-columns: repeat(2, 1fr);
             gap: 12px;
+            transition: filter 0.35s ease;
+        }
+
+        .inkdrops-grid-wrapper.locked .inkdrops-grid {
+            filter: blur(6px);
+            pointer-events: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        .inkdrops-lock-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            z-index: 10;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .inkdrops-grid-wrapper.locked .inkdrops-lock-overlay {
+            display: flex;
+        }
+
+        .inkdrops-lock-btn {
+            padding: 13px 34px;
+            background: #ffffff;
+            color: #000000;
+            border: none;
+            border-radius: 50px;
+            font-family: 'Montserrat', sans-serif;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+            transition: transform 0.15s ease, opacity 0.2s ease;
+        }
+
+        .inkdrops-lock-btn:hover {
+            opacity: 0.92;
+        }
+
+        .inkdrops-lock-btn:active {
+            transform: scale(0.97);
         }
 
         .inkdrop-card {
@@ -1217,13 +1267,35 @@
             <span class="popup-close" onclick="document.getElementById('inkdrops-popup').classList.remove('show')">&times;</span>
             
             <div class="inkdrops-subtitle">INKY VIBES TATTOO </div>
-            <h3 class="inkdrops-title">Ink Drops <span class="inkdrops-title-ale">&middot; Ale</span></h3>
+            <h3 class="inkdrops-title">Ink Drops <span class="inkdrops-title-ale">&middot; ETU</span></h3>
             <p class="inkdrops-lead">Kuukauden tatuoinnit erikoishintaan.</p>
             <p class="inkdrops-desc">Artistin valitsemia tatuointimalleja erikoishintaan. Uusia malleja joka kuukausi.</p>
             <span class="inkdrops-cta-label">Tutustu malleihin</span>
 
-            <div class="inkdrops-grid" id="inkdrops-grid">
-                <p style="grid-column: 1 / -1; text-align: center; color: #9ca3af; font-size: 12px; padding: 20px 0;">Ladataan malleja...</p>
+            <div class="inkdrops-grid-wrapper locked" id="inkdrops-grid-wrapper">
+                <div class="inkdrops-grid" id="inkdrops-grid">
+                    <!-- Varsayılan önizleme slotları (gerçek modeller yüklenene kadar görünür) -->
+                    <div class="inkdrop-card">
+                        <div class="inkdrop-img-box"></div>
+                        <div class="inkdrop-info">
+                            <div class="inkdrop-size">1–6 cm (max 6×6 cm)</div>
+                            <div class="inkdrop-price">75 €</div>
+                            <span class="inkdrop-book-btn">Varaa tämä tatuointi</span>
+                        </div>
+                    </div>
+                    <div class="inkdrop-card">
+                        <div class="inkdrop-img-box"></div>
+                        <div class="inkdrop-info">
+                            <div class="inkdrop-size">1–6 cm (max 6×6 cm)</div>
+                            <div class="inkdrop-price">50 €</div>
+                            <span class="inkdrop-book-btn">Varaa tämä tatuointi</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="inkdrops-lock-overlay" id="inkdrops-lock-overlay">
+                    <button type="button" class="inkdrops-lock-btn" onclick="openSignupFromInkDrops()">Luo tili</button>
+                </div>
             </div>
         </div>
     </div>
@@ -1353,12 +1425,12 @@
         </div>
         
         <div class="header-actions">
-            <a href="#" id="open-inkdrops-bar" class="ink-drops-trigger" title="Ink Drops · Ale" aria-label="Ink Drops Ale" onclick="handleInkDropsClick(event)">
+            <a href="#" id="open-inkdrops-bar" class="ink-drops-trigger" title="Ink Drops · ETU" aria-label="Ink Drops ETU" onclick="handleInkDropsClick(event)">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path>
                 </svg>
                 <span>Ink Drops</span>
-                <span class="ink-drops-ale">&middot; Ale</span>
+                <span class="ink-drops-ale">&middot; ETU</span>
             </a>
 
             <a href="#" id="open-auth-bar" title="Profiili" aria-label="Käyttäjäprofiili" style="display: flex; align-items: center; gap: 4px; text-decoration: none; border: none; outline: none;">
@@ -1502,24 +1574,38 @@
             }
         }
 
+        // Updates blur & overlay visibility for Ink Drops
+        function updateInkDropsLockState() {
+            const wrapper = document.getElementById('inkdrops-grid-wrapper');
+            if (!wrapper) return;
+            if (hasInkDropsAccess()) {
+                wrapper.classList.remove('locked');
+            } else {
+                wrapper.classList.add('locked');
+            }
+        }
+
         // Walk-In Day flashes are visible to everyone
         function handleWalkInClick() {
             document.getElementById('walkin-popup').classList.add('show');
         }
 
-        // Ink Drops is visible to logged-in users AND Spinwheel email subscribers
+        // Ink Drops always opens; designs & prices are blurred until logged in or Spinwheel subscribed
         function handleInkDropsClick(e) {
             if (e) e.preventDefault();
-            if (hasInkDropsAccess()) {
-                document.getElementById('inkdrops-popup').classList.add('show');
-                if (window.loadInkDrops) window.loadInkDrops();
-            } else {
-                wantsToSeeInkDrops = true;
-                if (isLogin) {
-                    document.getElementById("auth-toggle-btn").click();
-                }
-                document.getElementById('auth-popup').classList.add('show');
+            updateInkDropsLockState();
+            document.getElementById('inkdrops-popup').classList.add('show');
+            if (window.loadInkDrops) window.loadInkDrops();
+        }
+
+        // Triggered by the "Luo tili" button over the blurred Ink Drops
+        function openSignupFromInkDrops() {
+            wantsToSeeInkDrops = true;
+            document.getElementById('inkdrops-popup').classList.remove('show');
+            if (isLogin) {
+                document.getElementById("auth-toggle-btn").click();
             }
+            document.getElementById('auth-popup').classList.add('show');
         }
 
         function updateHeaderAvatar() {
@@ -1545,6 +1631,7 @@
         }
 
         updateHeaderAvatar();
+        updateInkDropsLockState();
         
         function notifyAnimationIframe() {
             const iframes = document.querySelectorAll('.animation-iframe');
@@ -1723,11 +1810,9 @@
             try { localStorage.removeItem("inky_user"); } catch (e) {}
             currentUser = null;
             updateHeaderAvatar();
+            updateInkDropsLockState();
             notifyAnimationIframe();
             profilePopup.classList.remove("show");
-            if (!hasInkDropsAccess()) {
-                document.getElementById('inkdrops-popup').classList.remove('show');
-            }
             alert("Olet kirjautunut ulos.");
         }
 
@@ -1839,6 +1924,7 @@
                     
                     currentUser = data.user;
                     updateHeaderAvatar();
+                    updateInkDropsLockState();
                     notifyAnimationIframe();
 
                     alert(
@@ -1852,9 +1938,10 @@
                     if (wantsToSeeInkDrops) {
                         wantsToSeeInkDrops = false;
                         setTimeout(() => {
+                            updateInkDropsLockState();
                             document.getElementById('inkdrops-popup').classList.add('show');
                             if (window.loadInkDrops) window.loadInkDrops();
-                        }, 500);
+                        }, 300);
                     }
                 } else {
                     alert("Virhe: " + data.error);
@@ -1968,21 +2055,24 @@
                 currentUser = data.user;
                 localStorage.setItem("inky_user", JSON.stringify(currentUser));
                 updateHeaderAvatar();
+                updateInkDropsLockState();
                 notifyAnimationIframe(); 
             }
             else if (action === "spinwheelSubscribed") {
                 try { localStorage.setItem("inky_spinwheel_unlocked", "true"); } catch (e) {}
+                updateInkDropsLockState();
                 if (window.loadInkDrops) window.loadInkDrops();
             }
             else if (action === "logout") {
                 currentUser = null;
                 localStorage.removeItem("inky_user");
                 updateHeaderAvatar();
+                updateInkDropsLockState();
             }
         });
     </script>
 
-    <!-- INK DROPS AUTO-LOADER (Kirjautuneille käyttäjille & Spinwheel-tilaajille) -->
+    <!-- INK DROPS AUTO-LOADER -->
     <script>
       (function() {
         const PRICES = [
@@ -1991,6 +2081,9 @@
           140, 150, 160, 170, 180, 190, 200, 220, 250
         ];
         const MAX_DESIGNS = 30;
+        const BASE_URL = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1" || window.location.protocol === "file:")
+          ? "https://www.inkyvibestattoo.com/"
+          : "";
         let dropsLoaded = false;
 
         function checkDropImg(url) {
@@ -2012,8 +2105,8 @@
         async function findDesignForIndex(index) {
           const candidates = [];
           PRICES.forEach(price => {
-            candidates.push({ url: `${index}.design${price}.jpg`, price });
-            candidates.push({ url: `${index}.designjpg${price}`, price });
+            candidates.push({ url: `${BASE_URL}${index}.design${price}.jpg`, price });
+            candidates.push({ url: `${BASE_URL}${index}.designjpg${price}`, price });
           });
 
           const results = await Promise.all(
@@ -2027,7 +2120,6 @@
         }
 
         async function loadInkDrops() {
-          if (!hasInkDropsAccess()) return;
           if (dropsLoaded) return;
           dropsLoaded = true;
 
@@ -2042,7 +2134,9 @@
           }
 
           if (foundDrops.length === 0) {
-            grid.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: #9ca3af; font-size: 12px; padding: 20px 0;">Uusia malleja tulossa pian.</p>`;
+            if (hasInkDropsAccess()) {
+              grid.innerHTML = `<p style="grid-column: 1 / -1; text-align: center; color: #9ca3af; font-size: 12px; padding: 20px 0;">Uusia malleja tulossa pian.</p>`;
+            }
             return;
           }
 
@@ -2062,7 +2156,8 @@
 
         window.loadInkDrops = loadInkDrops;
         window.addEventListener("load", () => {
-          if (hasInkDropsAccess()) setTimeout(loadInkDrops, 1200);
+          updateInkDropsLockState();
+          setTimeout(loadInkDrops, 1200);
         });
       })();
     </script>
