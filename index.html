@@ -132,7 +132,7 @@
             color: #000000;
         }
 
-        /* ANNOUNCEMENT BAR */
+        /* ANNOUNCEMENT BAR (ONLY VISIBLE TO SUBSCRIBERS) */
         #announcement-bar {
             position: fixed;
             top: 0;
@@ -141,7 +141,7 @@
             height: 28px;
             background: #f5f5f7; 
             color: #4a4a4a; 
-            display: flex;
+            display: none;
             align-items: center;
             justify-content: center;
             font-family: 'Montserrat', sans-serif;
@@ -153,6 +153,10 @@
             box-shadow: 0 1px 5px rgba(0,0,0,0.05); 
             border-bottom: 1px solid rgba(0,0,0,0.06);
             transition: transform 0.4s ease, opacity 0.4s ease;
+        }
+
+        #announcement-bar.unlocked {
+            display: flex;
         }
 
         #announcement-bar.hidden-bar {
@@ -180,7 +184,7 @@
 
         #glass-nav {
             position: fixed;
-            top: 28px; 
+            top: 0; 
             left: 0;
             width: 100%;
             max-width: 100%;
@@ -198,6 +202,10 @@
             pointer-events: auto;
             transition: transform 0.6s ease, opacity 0.4s ease, top 0.4s ease;
             box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+        }
+
+        #glass-nav.with-bar {
+            top: 28px;
         }
 
         #glass-nav.shifted-up {
@@ -684,6 +692,7 @@
             z-index: 10;
             align-items: center;
             justify-content: center;
+            padding: 0 10px;
         }
 
         .inkdrops-grid-wrapper.locked .inkdrops-lock-overlay {
@@ -691,18 +700,20 @@
         }
 
         .inkdrops-lock-btn {
-            padding: 13px 34px;
+            padding: 13px 22px;
             background: #ffffff;
             color: #000000;
             border: none;
             border-radius: 50px;
             font-family: 'Montserrat', sans-serif;
-            font-size: 14px;
+            font-size: 12px;
             font-weight: 700;
             letter-spacing: 0.4px;
+            text-align: center;
             cursor: pointer;
             box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
             transition: transform 0.15s ease, opacity 0.2s ease;
+            max-width: 95%;
         }
 
         .inkdrops-lock-btn:hover {
@@ -819,16 +830,8 @@
             right: 10px;
         }
 
-        .join-subscribe-text {
-            margin-top: 6px;
-            font-size: 13px;
-            color: #444;
-            text-align: center;
-            line-height: 1.45;
-        }
-
         .join-email-form {
-            margin-top: 16px;
+            margin-top: 4px;
             width: 100%;
         }
 
@@ -1226,7 +1229,7 @@
 </head>
 
 <body>
-    <!-- ANNOUNCEMENT BAR -->
+    <!-- ANNOUNCEMENT BAR (ONLY VISIBLE TO SUBSCRIBERS) -->
     <div id="announcement-bar" onclick="handleWalkInClick()">
         <span class="announce-text">Walk-In Day - <span id="announce-link" class="highlight-link">Näe flash-kuvat ⟡ </span></span>
     </div>
@@ -1264,7 +1267,7 @@
                 </div>
 
                 <div class="inkdrops-lock-overlay" id="inkdrops-lock-overlay">
-                    <button type="button" class="inkdrops-lock-btn" onclick="openJoinEmailFromInkDrops()">Liity mukaan</button>
+                    <button type="button" class="inkdrops-lock-btn" onclick="openJoinEmailFromInkDrops()">LIITY MUKAAN JA KATSO MALLIT</button>
                 </div>
             </div>
         </div>
@@ -1277,10 +1280,6 @@
 
             <div id="join-center-status-overlay">
                 <div id="join-center-status-text" class="join-status-box">Liitytään...</div>
-            </div>
-
-            <div class="join-subscribe-text">
-                Liity mukaan! Saat tietoa tarjouksista, alennuksista ja walk-in-päivistä sekä tatuointi-inspiraatiota.
             </div>
 
             <form id="join-email-form" class="join-email-form">
@@ -1465,18 +1464,39 @@
             }
         }
 
-        // Updates blur & overlay visibility for Ink Drops
+        // Updates Ink Drops lock state AND Walk-In announcement bar visibility
         function updateInkDropsLockState() {
+            const isMember = hasInkDropsAccess();
             const wrapper = document.getElementById('inkdrops-grid-wrapper');
-            if (!wrapper) return;
-            if (hasInkDropsAccess()) {
-                wrapper.classList.remove('locked');
-            } else {
-                wrapper.classList.add('locked');
+            const announceBar = document.getElementById('announcement-bar');
+            const glassNav = document.getElementById('glass-nav');
+
+            if (wrapper) {
+                wrapper.classList.toggle('locked', !isMember);
+            }
+
+            if (announceBar && glassNav) {
+                if (isMember) {
+                    announceBar.classList.add('unlocked');
+                    const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+                    if (scrollTop > 40) {
+                        announceBar.classList.add('hidden-bar');
+                        glassNav.classList.remove('with-bar');
+                        glassNav.classList.add('shifted-up');
+                    } else {
+                        announceBar.classList.remove('hidden-bar');
+                        glassNav.classList.add('with-bar');
+                        glassNav.classList.remove('shifted-up');
+                    }
+                } else {
+                    announceBar.classList.remove('unlocked');
+                    glassNav.classList.remove('with-bar');
+                    glassNav.classList.add('shifted-up');
+                }
             }
         }
 
-        // Walk-In Day flashes are visible to everyone
+        // Walk-In Day flashes popup (bar is only visible to subscribers)
         function handleWalkInClick() {
             document.getElementById('walkin-popup').classList.add('show');
         }
@@ -1489,7 +1509,7 @@
             if (window.loadInkDrops) window.loadInkDrops();
         }
 
-        // Triggered by the "Liity mukaan" button over the blurred Ink Drops
+        // Triggered by the "LIITY MUKAAN JA KATSO MALLIT" button over the blurred Ink Drops
         function openJoinEmailFromInkDrops() {
             document.getElementById('inkdrops-popup').classList.remove('show');
             document.getElementById('join-email-popup').classList.add('show');
@@ -1520,6 +1540,7 @@
         window.addEventListener('scroll', removeIntroBlur, { passive: true, once: true });
 
         window.addEventListener('scroll', () => {
+            if (!hasInkDropsAccess()) return;
             const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
             const announceBar = document.getElementById('announcement-bar');
             const glassNav = document.getElementById('glass-nav');
